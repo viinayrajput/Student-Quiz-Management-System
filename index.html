@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Student Quiz Management System</title>
+<style>
+body {
+  font-family: "Poppins", sans-serif;
+  background: linear-gradient(135deg, #4e54c8, #8f94fb);
+  color: #fff;
+  margin: 0; padding: 0;
+  display: flex; justify-content: center; align-items: center;
+  height: 100vh;
+}
+.container {
+  background: rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 30px;
+  width: 90%; max-width: 600px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+input, select, button {
+  width: 80%; padding: 10px; margin: 10px 0;
+  border: none; border-radius: 5px; font-size: 16px;
+}
+button {
+  background: #00c9ff; color: #fff; cursor: pointer; transition: 0.3s;
+}
+button:hover { background: #92fe9d; color:#000; }
+.option {
+  background: rgba(255,255,255,0.2);
+  margin: 5px; padding: 10px; border-radius: 5px;
+  cursor: pointer; transition: 0.2s;
+}
+.option:hover { background:#00c9ff; }
+.selected { background:#00c9ff !important; }
+.hidden { display:none; }
+#timer { font-weight:bold; margin-bottom:10px; }
+@media(max-width:600px){ .container{width:95%;padding:20px;} }
+</style>
+</head>
+<body>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" class="container">
+  <h1>Student Quiz Management System</h1>
+  <input type="text" id="studentName" placeholder="Enter Your Name" required>
+  <select id="quizSelect">
+    <option value="pop">Pop Culture</option>
+    <option value="entertainment">Entertainment</option>
+    <option value="logic">Logical Reasoning</option>
+    <option value="tech">Technology</option>
+    <option value="gk">General Knowledge</option>
+  </select>
+  <button id="startQuiz">Start Quiz</button>
+</div>
+
+<!-- QUIZ PAGE -->
+<div id="quizPage" class="container hidden">
+  <h2 id="quizTitle"></h2>
+  <div id="timer">Time: <span id="timeLeft">120</span>s</div>
+  <div id="questionBox">
+    <h3 id="questionText"></h3>
+    <div id="options"></div>
+  </div>
+  <div class="nav-buttons">
+    <button id="nextBtn">Next</button>
+    <button id="submitBtn" class="hidden">Submit</button>
+  </div>
+</div>
+
+<!-- RESULT PAGE -->
+<div id="resultPage" class="container hidden">
+  <h1>Quiz Result</h1>
+  <h2 id="studentResultName"></h2>
+  <p id="quizTopic"></p>
+  <h3 id="scoreDisplay"></h3>
+  <button id="restartBtn">Take Another Quiz</button>
+</div>
+
+<script>
+// ======================= QUIZ DATA =======================
+const quizzes = {
+  pop: [
+    { q:"Who is known as the 'Queen of Pop'?", o:["Madonna","Beyoncé","Lady Gaga","Taylor Swift"], a:0 },
+    { q:"Which movie introduced the character 'Iron Man' in the MCU?", o:["Iron Man","The Avengers","Captain America","Thor"], a:0 },
+    { q:"Which artist painted the Mona Lisa?", o:["Van Gogh","Picasso","Leonardo da Vinci","Rembrandt"], a:2 },
+    { q:"Which social media app uses a ghost as its logo?", o:["Instagram","Snapchat","TikTok","Twitter"], a:1 },
+    { q:"What is the name of the coffee shop in 'Friends'?", o:["Central Cafe","Central Perk","Coffee Hub","Cafe Central"], a:1 },
+    { q:"Which singer’s fans are called 'Swifties'?", o:["Ariana Grande","Taylor Swift","Selena Gomez","Billie Eilish"], a:1 },
+    { q:"Who created the Star Wars franchise?", o:["George Lucas","Steven Spielberg","James Cameron","J.J. Abrams"], a:0 },
+    { q:"What year did the first iPhone release?", o:["2005","2007","2008","2010"], a:1 },
+    { q:"Which TV show features 'Eleven' as a main character?", o:["Breaking Bad","The Boys","Stranger Things","Dark"], a:2 },
+    { q:"What is the Hogwarts house symbolized by a lion?", o:["Slytherin","Gryffindor","Ravenclaw","Hufflepuff"], a:1 }
+  ],
+  entertainment: [
+    { q:"Who played Jack in 'Titanic'?", o:["Brad Pitt","Leonardo DiCaprio","Tom Cruise","Matt Damon"], a:1 },
+    { q:"Which movie features the song 'Let It Go'?", o:["Frozen","Tangled","Moana","Encanto"], a:0 },
+    { q:"Who directed 'Avatar'?", o:["Christopher Nolan","James Cameron","Peter Jackson","Ridley Scott"], a:1 },
+    { q:"Which TV series has a character named Walter White?", o:["Breaking Bad","Money Heist","Narcos","The Office"], a:0 },
+    { q:"What is the highest-grossing movie of all time (as of 2025)?", o:["Avatar","Avengers: Endgame","Titanic","Oppenheimer"], a:0 },
+    { q:"Which streaming platform released 'Stranger Things'?", o:["Amazon Prime","Netflix","Disney+","HBO"], a:1 },
+    { q:"Who played Spider-Man in the MCU?", o:["Tobey Maguire","Andrew Garfield","Tom Holland","Chris Evans"], a:2 },
+    { q:"Which actor voiced Woody in 'Toy Story'?", o:["Tom Hanks","Chris Pratt","Johnny Depp","Will Smith"], a:0 },
+    { q:"Which movie won Best Picture at the 2023 Oscars?", o:["CODA","Everything Everywhere All at Once","Oppenheimer","Parasite"], a:1 },
+    { q:"Which series is based on George R.R. Martin’s novels?", o:["The Witcher","Game of Thrones","The Rings of Power","Vikings"], a:1 }
+  ],
+  logic: [
+    { q:"What comes next in the sequence: 2, 4, 8, 16, ?", o:["18","24","30","32"], a:3 },
+    { q:"If ALL cats are animals and SOME animals are dogs, then:", o:["All cats are dogs","Some animals may be dogs","No cats are dogs","Some dogs are cats"], a:1 },
+    { q:"Find the odd one out: 2, 4, 8, 16, 32, 64, 100", o:["16","32","64","100"], a:3 },
+    { q:"If 5 workers make 5 items in 5 minutes, how many workers are needed to make 100 items in 100 minutes?", o:["5","10","100","20"], a:0 },
+    { q:"What is 15% of 200?", o:["20","25","30","35"], a:2 },
+    { q:"If TOM = 48, and JERRY = 63, what is DOG?", o:["26","27","28","30"], a:1 },
+    { q:"Complete the analogy: Book is to Reading as Fork is to ____?", o:["Drawing","Writing","Eating","Cooking"], a:2 },
+    { q:"If 3x + 2 = 11, find x.", o:["2","3","4","5"], a:2 },
+    { q:"Which number is missing? 1, 4, 9, 16, ?, 36", o:["20","25","30","28"], a:1 },
+    { q:"Which word doesn’t belong: Apple, Banana, Grape, Potato?", o:["Apple","Banana","Grape","Potato"], a:3 }
+  ],
+  tech: [
+    { q:"What does CPU stand for?", o:["Central Process Unit","Central Processing Unit","Computer Personal Unit","Control Processing Unit"], a:1 },
+    { q:"Who founded Microsoft?", o:["Steve Jobs","Bill Gates","Mark Zuckerberg","Larry Page"], a:1 },
+    { q:"Which company developed the Android OS?", o:["Google","Apple","Microsoft","IBM"], a:0 },
+    { q:"What does HTML stand for?", o:["Hyper Text Markup Language","Home Tool Markup Language","Hyperlinks and Text Machine Language","Hyperlinks Text Markup Language"], a:0 },
+    { q:"What does AI stand for?", o:["Automatic Interface","Artificial Intelligence","Algorithmic Integration","Analytical Input"], a:1 },
+    { q:"What is the main function of RAM?", o:["Permanent Storage","Processing","Temporary Storage","Data Transfer"], a:2 },
+    { q:"Who is known as the father of computers?", o:["Alan Turing","Charles Babbage","Steve Jobs","Tim Berners-Lee"], a:1 },
+    { q:"What does HTTP stand for?", o:["HyperText Transfer Protocol","HighText Transfer Protocol","Hyper Transfer Text Protocol","Hyper Tool Transfer Protocol"], a:0 },
+    { q:"What is the brain of a computer?", o:["Monitor","Keyboard","CPU","Hard Disk"], a:2 },
+    { q:"Which company created ChatGPT?", o:["Google","Meta","OpenAI","IBM"], a:2 }
+  ],
+  gk: [
+    { q:"What is the capital of France?", o:["Berlin","Madrid","Paris","Rome"], a:2 },
+    { q:"Who wrote the national anthem of India?", o:["Bankim Chandra Chatterjee","Rabindranath Tagore","Mahatma Gandhi","Subhash Chandra Bose"], a:1 },
+    { q:"Which planet is known as the Red Planet?", o:["Venus","Mars","Jupiter","Mercury"], a:1 },
+    { q:"What is the largest ocean on Earth?", o:["Atlantic","Pacific","Indian","Arctic"], a:1 },
+    { q:"Who discovered gravity?", o:["Albert Einstein","Galileo Galilei","Isaac Newton","Nikola Tesla"], a:2 },
+    { q:"Which festival is known as the festival of lights?", o:["Holi","Diwali","Eid","Christmas"], a:1 },
+    { q:"In which year did India gain independence?", o:["1945","1946","1947","1948"], a:2 },
+    { q:"Which country is home to the Great Wall?", o:["Japan","China","Korea","Thailand"], a:1 },
+    { q:"Who was the first President of India?", o:["Jawaharlal Nehru","Rajendra Prasad","Sardar Patel","Mahatma Gandhi"], a:1 },
+    { q:"What is the largest mammal on Earth?", o:["Elephant","Blue Whale","Giraffe","Shark"], a:1 }
+  ]
+};
+
+// ======================= MAIN LOGIC =======================
+const loginPage = document.getElementById("loginPage");
+const quizPage = document.getElementById("quizPage");
+const resultPage = document.getElementById("resultPage");
+const quizTitle = document.getElementById("quizTitle");
+const questionText = document.getElementById("questionText");
+const optionsDiv = document.getElementById("options");
+const nextBtn = document.getElementById("nextBtn");
+const submitBtn = document.getElementById("submitBtn");
+const timerDisplay = document.getElementById("timeLeft");
+const resultName = document.getElementById("studentResultName");
+const quizTopic = document.getElementById("quizTopic");
+const scoreDisplay = document.getElementById("scoreDisplay");
+let studentName="",selectedQuiz="",quiz=[],current=0,score=0,timeLeft=120,timer;
+
+document.getElementById("startQuiz").addEventListener("click",()=>{
+  const name=document.getElementById("studentName").value.trim();
+  const topic=document.getElementById("quizSelect").value;
+  if(name===""){alert("Please enter your name!");return;}
+  studentName=name; selectedQuiz=topic; quiz=quizzes[selectedQuiz];
+  loginPage.classList.add("hidden"); quizPage.classList.remove("hidden");
+  quizTitle.textContent=`${selectedQuiz.toUpperCase()} Quiz for ${studentName}`;
+  loadQuestion(); startTimer();
+});
+
+function loadQuestion(){
+  if(current>=quiz.length){endQuiz();return;}
+  const q=quiz[current];
+  questionText.textContent=`${current+1}. ${q.q}`;
+  optionsDiv.innerHTML="";
+  q.o.forEach((opt,i)=>{
+    const div=document.createElement("div");
+    div.textContent=opt; div.classList.add("option");
+    div.onclick=()=>selectOption(i,div);
+    optionsDiv.appendChild(div);
+  });
+  if(current===quiz.length-1){nextBtn.classList.add("hidden");submitBtn.classList.remove("hidden");}
+}
+function selectOption(i,el){
+  document.querySelectorAll(".option").forEach(o=>o.classList.remove("selected"));
+  el.classList.add("selected");
+  quiz[current].selected=i;
+}
+nextBtn.addEventListener("click",()=>{
+  if(quiz[current].selected===undefined){alert("Please select an answer!");return;}
+  current++; loadQuestion();
+});
+submitBtn.addEventListener("click",()=>{
+  if(quiz[current].selected===undefined){alert("Please select an answer!");return;}
+  endQuiz();
+});
+function startTimer(){
+  timer=setInterval(()=>{
+    timeLeft--; timerDisplay.textContent=timeLeft;
+    if(timeLeft<=0){clearInterval(timer); endQuiz();}
+  },1000);
+}
+function endQuiz(){
+  clearInterval(timer);
+  quiz.forEach(q=>{if(q.selected===q.a)score++;});
+  quizPage.classList.add("hidden"); resultPage.classList.remove("hidden");
+  resultName.textContent=studentName;
+  quizTopic.textContent="Quiz: "+selectedQuiz.toUpperCase();
+  scoreDisplay.textContent=`You scored ${score} out of ${quiz.length}`;
+}
+document.getElementById("restartBtn").addEventListener("click",()=>location.reload());
+</script>
+</body>
+</html>
